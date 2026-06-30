@@ -1,0 +1,24 @@
+# مجمد — عناوين بدون .php (mod_rewrite + AllowOverride FileInfo أو All)
+# لا تستخدم RewriteBase هنا: Apache يحسب المسار من مجلد هذا الملف، فيعمل سواءً كان
+# المشروع في http://localhost/tager/ أو جعلت DocumentRoot يشير مباشرةً إلى مجلد المشروع.
+Options -Indexes
+
+<FilesMatch "(?i)^(\.env|\.gitignore|composer\.(json|lock))$">
+    Require all denied
+</FilesMatch>
+<FilesMatch "(?i)username and password\.txt">
+    Require all denied
+</FilesMatch>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # ملفات ومجلدات حقيقية (uploads وغيرها)
+    RewriteCond %{REQUEST_FILENAME} -f [OR]
+    RewriteCond %{REQUEST_FILENAME} -d
+    RewriteRule ^ - [L]
+
+    # تحويل داخلي: المسار → نفس الاسم.php إن وُجد
+    RewriteCond %{REQUEST_FILENAME}.php -f
+    RewriteRule ^(.*)$ $1.php [L,QSA]
+</IfModule>
