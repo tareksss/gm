@@ -1,24 +1,30 @@
-# مجمد — عناوين بدون .php (mod_rewrite + AllowOverride FileInfo أو All)
-# لا تستخدم RewriteBase هنا: Apache يحسب المسار من مجلد هذا الملف، فيعمل سواءً كان
-# المشروع في http://localhost/tager/ أو جعلت DocumentRoot يشير مباشرةً إلى مجلد المشروع.
-Options -Indexes
-
-<FilesMatch "(?i)^(\.env|\.gitignore|composer\.(json|lock))$">
-    Require all denied
-</FilesMatch>
-<FilesMatch "(?i)username and password\.txt">
-    Require all denied
-</FilesMatch>
-
-<IfModule mod_rewrite.c>
-    RewriteEngine On
-
-    # ملفات ومجلدات حقيقية (uploads وغيرها)
-    RewriteCond %{REQUEST_FILENAME} -f [OR]
-    RewriteCond %{REQUEST_FILENAME} -d
-    RewriteRule ^ - [L]
-
-    # تحويل داخلي: المسار → نفس الاسم.php إن وُجد
-    RewriteCond %{REQUEST_FILENAME}.php -f
-    RewriteRule ^(.*)$ $1.php [L,QSA]
-</IfModule>
+RewriteEngine On
+
+# Block access to sensitive directories
+RewriteRule ^(config|core|models|controllers|views|cache|database|lang|vendor)/ - [F,L]
+
+# Serve existing files directly
+RewriteCond %{REQUEST_FILENAME} -f
+RewriteRule ^ - [L]
+
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteRule ^ - [L]
+
+# Route everything else to index.php
+RewriteRule ^ index.php [L]
+
+# Security headers
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+    Header set X-Frame-Options "SAMEORIGIN"
+    Header set X-XSS-Protection "1; mode=block"
+    Header set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Disable directory listing
+Options -Indexes
+
+# Protect sensitive files
+<FilesMatch "\.(sql|env|log|cache)$">
+    Require all denied
+</FilesMatch>
